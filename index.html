@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>家事バランス v3</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#17191e;--muted:#6b7280;--line:#e5e7eb;--accent:#111827;--soft:#eef2f7;--ok:#e8f7ee;--warn:#fff5df;--danger:#fff0f0}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text)}
+.app{max-width:620px;margin:auto;min-height:100vh;padding-bottom:92px} header{padding:18px 16px 8px;position:sticky;top:0;background:rgba(246,247,249,.94);backdrop-filter:blur(12px);z-index:5}
+h1{margin:0;font-size:24px} .sub{color:var(--muted);font-size:13px} .card{background:white;margin:10px 14px;padding:16px;border-radius:18px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.section-title{font-size:15px;font-weight:800;margin-bottom:10px} .big{font-size:32px;font-weight:800} .row{display:flex;gap:10px;align-items:center} .row>*{flex:1}
+.bar{height:14px;background:#e8ebef;border-radius:99px;overflow:hidden;display:flex;margin:10px 0} .bar .a{background:#222831} .bar .b{background:#b8c0ca}
+.status{display:inline-block;padding:6px 10px;border-radius:999px;background:var(--ok);font-size:12px;font-weight:700}
+button{border:0;border-radius:13px;padding:11px;font-weight:700;background:var(--soft);color:var(--text)} button:active{transform:scale(.98)} .primary{background:var(--accent);color:white}
+.ghost{background:white;border:1px solid var(--line)} .danger{background:var(--danger);color:#9b1c1c}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .filters{display:flex;gap:8px;overflow:auto;padding-bottom:4px}
+.chip{white-space:nowrap;padding:8px 11px;font-size:12px} .chip.active{background:var(--accent);color:white}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+.task-list{display:grid;gap:8px} .task{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
+.task small,.meta{font-size:12px;color:var(--muted)} .tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:20}
+.tabbar{max-width:620px;width:100%;display:grid;grid-template-columns:repeat(5,1fr)} .tab{background:transparent;border-radius:0;padding:10px 4px 14px;font-size:11px;color:var(--muted)} .tab.active{color:var(--text);font-weight:800}
+.view{display:none} .view.active{display:block} .metric{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)} .metric:last-child{border-bottom:0}
+.notice{background:var(--warn);border-radius:14px;padding:12px;font-size:13px;line-height:1.5} .history-item{padding:12px 0;border-bottom:1px solid var(--line)} .history-item:last-child{border-bottom:0}
+.actions{display:flex;gap:6px;margin-top:8px} .mini{font-size:12px;padding:7px 9px} .switch{width:48px;height:28px;background:#d1d5db;border-radius:99px;padding:3px;cursor:pointer;flex:none}
+.switch.on{background:#111827} .knob{width:22px;height:22px;background:white;border-radius:50%;transition:.2s} .switch.on .knob{transform:translateX(20px)}
+.settings-item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;padding:20px;align-items:flex-end;justify-content:center} .modal.show{display:flex}
+.sheet{background:white;width:100%;max-width:620px;border-radius:22px 22px 16px 16px;padding:18px;max-height:88vh;overflow:auto} .sheet h3{margin:0 0 14px}
+.person-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px} .person-btn{padding:18px 10px;font-size:16px} .person-btn.selected{background:#111827;color:white}
+.hr{height:1px;background:var(--line);margin:14px 0} .code{font-size:28px;font-weight:800;letter-spacing:5px;text-align:center;padding:14px;background:var(--soft);border-radius:14px}
+.badge{font-size:11px;padding:4px 7px;border-radius:999px;background:var(--soft)} .empty{text-align:center;color:var(--muted);padding:22px 0} .ptinput{width:76px;text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>家事バランス</h1><div class="sub">2人の負担を、責めずに見える化</div></header>
+<main>
+<section id="home" class="view active">
+  <div class="card">
+    <div class="section-title">今週の家事バランス</div>
+    <div class="row"><div><div id="mePct" class="big">50%</div><div class="sub" id="meLabel">あなた</div></div><div style="text-align:right"><div id="partnerPct" class="big">50%</div><div class="sub" id="partnerLabel">パートナー</div></div></div>
+    <div class="bar"><div class="a" id="meBar" style="width:50%"></div><div class="b" id="partnerBar" style="width:50%"></div></div>
+    <span class="status" id="balanceStatus">バランス良好</span>
+  </div>
+  <div class="card"><div class="section-title">いつもの家事</div><div class="quick" id="quickTasks"></div><div style="height:10px"></div><button class="ghost" style="width:100%" onclick="openQuickEditor()">いつもの家事を編集</button></div>
+  <div class="card"><div class="section-title">見える / 見えない家事</div><div class="metric"><span>見える家事</span><strong id="visibleSplit">50 : 50</strong></div><div class="metric"><span>見えない家事</span><strong id="invisibleSplit">50 : 50</strong></div></div>
+  <div class="card"><div class="section-title">今週の気づき</div><div class="notice" id="insight">記録が増えると偏りを表示します。</div></div>
+</section>
+
+<section id="record" class="view">
+  <div class="card"><input id="search" placeholder="家事を検索"><div style="height:10px"></div><div class="filters" id="categoryFilters"></div></div>
+  <div class="card"><div class="section-title">家事を選ぶ</div><div id="taskList" class="task-list"></div></div>
+</section>
+
+<section id="history" class="view">
+  <div class="card"><div class="section-title">履歴</div><div id="historyList"></div></div>
+  <div class="card"><div class="section-title">変更履歴</div><div id="auditList"></div></div>
+</section>
+
+<section id="analysis" class="view">
+  <div class="card">
+    <div class="section-title">期間</div>
+    <div class="filters" id="periodFilters">
+      <button class="chip" data-period="day">今日</button><button class="chip active" data-period="week">今週</button><button class="chip" data-period="month">今月</button>
+    </div>
+  </div>
+  <div class="card"><div class="section-title">負担分析</div><div class="metric"><span>総負担</span><strong id="analysisTotal">50 : 50</strong></div><div class="metric"><span>見える家事</span><strong id="analysisVisible">50 : 50</strong></div><div class="metric"><span>見えない家事</span><strong id="analysisInvisible">50 : 50</strong></div></div>
+  <div class="card"><div class="section-title">カテゴリー別</div><div id="categoryAnalysis"></div></div>
+  <div class="card"><div class="section-title">予定担当 vs 実際</div><div id="plannedAnalysis"></div></div>
+</section>
+
+<section id="settings" class="view">
+  <div class="card"><div class="section-title">メンバー</div><div class="row"><input id="meName"><input id="partnerName"></div><div style="height:10px"></div><button class="primary" onclick="saveNames()">名前を保存</button></div>
+  <div class="card">
+    <div class="section-title">2人で共有</div>
+    <div id="syncStatus" class="notice">Firebaseに接続しています…</div>
+    <div style="height:10px"></div>
+    <div id="notJoinedControls">
+      <button class="primary" style="width:100%" onclick="createHousehold()">新しい家庭を作る</button>
+      <div style="height:10px"></div>
+      <div class="row"><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="6桁の招待コード"><button class="ghost" onclick="joinHousehold()">参加</button></div>
+    </div>
+    <div id="joinedControls" style="display:none">
+      <div class="sub">招待コード</div><div style="height:6px"></div><div id="liveInviteCode" class="code"></div>
+      <div style="height:10px"></div><button class="ghost" style="width:100%" onclick="leaveHousehold()">この端末の共有を解除</button>
+    </div>
+  </div>
+  <div class="card"><div class="section-title">我が家の家事</div><div class="sub">カテゴリーのON/OFFと各家事のポイント変更ができます。</div><div id="categorySettings"></div></div>
+  <div class="card"><div class="section-title">ポイント設定</div><div id="pointSettings"></div></div>
+  <div class="card"><div class="section-title">データ</div><button class="danger" onclick="resetData()">記録をすべて削除</button></div>
+</section>
+</main>
+</div>
+
+<div class="tabs"><div class="tabbar">
+<button class="tab active" data-view="home">🏠<br>ホーム</button><button class="tab" data-view="record">＋<br>記録</button><button class="tab" data-view="history">🕘<br>履歴</button><button class="tab" data-view="analysis">📊<br>分析</button><button class="tab" data-view="settings">⚙️<br>設定</button>
+</div></div>
+
+<div class="modal" id="recordModal"><div class="sheet">
+<h3 id="modalTaskName">家事を記録</h3>
+<div class="sub">実際にやった人</div><div style="height:8px"></div>
+<div class="person-grid"><button id="actual0" class="person-btn" onclick="selectActual(0)"></button><button id="actual1" class="person-btn" onclick="selectActual(1)"></button></div>
+<div class="hr"></div>
+<div class="sub">予定していた担当者</div><div style="height:8px"></div>
+<div class="person-grid"><button id="planned0" class="person-btn ghost" onclick="selectPlanned(0)"></button><button id="planned1" class="person-btn ghost" onclick="selectPlanned(1)"></button></div>
+<div style="height:12px"></div>
+<label class="sub">ポイント</label><input id="recordPt" type="number" min="1" max="20">
+<div style="height:12px"></div>
+<div class="row"><button class="ghost" onclick="closeModal('recordModal')">キャンセル</button><button class="primary" onclick="saveRecord()">記録する</button></div>
+</div></div>
+
+<div class="modal" id="editModal"><div class="sheet">
+<h3>記録を編集</h3>
+<div class="sub" id="editTaskName"></div><div style="height:12px"></div>
+<label class="sub">実際にやった人</label><select id="editActual"></select><div style="height:10px"></div>
+<label class="sub">予定担当者</label><select id="editPlanned"></select><div style="height:10px"></div>
+<label class="sub">ポイント</label><input id="editPt" type="number" min="1" max="20"><div style="height:12px"></div>
+<div class="row"><button class="ghost" onclick="closeModal('editModal')">キャンセル</button><button class="primary" onclick="saveEdit()">保存</button></div>
+</div></div>
+
+<div class="modal" id="quickModal"><div class="sheet">
+<h3>いつもの家事を編集</h3><div class="sub">最大6件まで選択</div><div style="height:10px"></div><div id="quickEditor" class="task-list"></div>
+<div style="height:12px"></div><button class="primary" style="width:100%" onclick="closeModal('quickModal');renderAll()">完了</button>
+</div></div>
+
+
+
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBmg4qN7THMA5YhTVdZg0dKZYmVK75alPY",
+  authDomain: "kaji-balance.firebaseapp.com",
+  projectId: "kaji-balance",
+  storageBucket: "kaji-balance.firebasestorage.app",
+  messagingSenderId: "889199737959",
+  appId: "1:889199737959:web:09bec5d76a1bcdadc9e8c2",
+  measurementId: "G-5L2KS3DT9H"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+let currentUser = null;
+let householdId = localStorage.getItem('kb_householdId') || '';
+let unsubscribeHousehold = null;
+
+const defaultTasks=[{"id": 0, "category": "🍳 食事", "name": "献立を考える", "type": "invisible", "pt": 2}, {"id": 1, "category": "🍳 食事", "name": "冷蔵庫の在庫確認", "type": "invisible", "pt": 1}, {"id": 2, "category": "🍳 食事", "name": "賞味期限の確認", "type": "invisible", "pt": 1}, {"id": 3, "category": "🍳 食事", "name": "買い物リストを作る", "type": "invisible", "pt": 1}, {"id": 4, "category": "🍳 食事", "name": "スーパーへ買い物に行く", "type": "visible", "pt": 4}, {"id": 5, "category": "🍳 食事", "name": "ネットスーパーを注文する", "type": "invisible", "pt": 2}, {"id": 6, "category": "🍳 食事", "name": "食材を収納する", "type": "visible", "pt": 1}, {"id": 7, "category": "🍳 食事", "name": "朝食を作る", "type": "visible", "pt": 2}, {"id": 8, "category": "🍳 食事", "name": "昼食を作る", "type": "visible", "pt": 3}, {"id": 9, "category": "🍳 食事", "name": "夕食を作る", "type": "visible", "pt": 5}, {"id": 10, "category": "🍳 食事", "name": "作り置きをする", "type": "visible", "pt": 5}, {"id": 11, "category": "🍳 食事", "name": "米を炊く", "type": "visible", "pt": 1}, {"id": 12, "category": "🍳 食事", "name": "食卓を準備する", "type": "visible", "pt": 1}, {"id": 13, "category": "🍳 食事", "name": "食器を下げる", "type": "visible", "pt": 1}, {"id": 14, "category": "🍳 食事", "name": "食器洗い", "type": "visible", "pt": 3}, {"id": 15, "category": "🍳 食事", "name": "食洗機に入れる", "type": "visible", "pt": 1}, {"id": 16, "category": "🍳 食事", "name": "食器を収納する", "type": "visible", "pt": 1}, {"id": 17, "category": "🍳 食事", "name": "シンクを掃除する", "type": "visible", "pt": 1}, {"id": 18, "category": "🍳 食事", "name": "コンロ・IHを掃除する", "type": "visible", "pt": 2}, {"id": 19, "category": "🍳 食事", "name": "生ゴミを処理する", "type": "visible", "pt": 1}, {"id": 20, "category": "🍳 食事", "name": "残った料理を保存する", "type": "visible", "pt": 1}, {"id": 21, "category": "🍳 食事", "name": "調味料を補充する", "type": "invisible", "pt": 1}, {"id": 22, "category": "🍳 食事", "name": "食品の買い足し時期を管理する", "type": "invisible", "pt": 1}, {"id": 23, "category": "👕 洗濯", "name": "洗濯物を集める", "type": "visible", "pt": 1}, {"id": 24, "category": "👕 洗濯", "name": "ポケットを確認する", "type": "invisible", "pt": 1}, {"id": 25, "category": "👕 洗濯", "name": "洗濯物を仕分ける", "type": "invisible", "pt": 1}, {"id": 26, "category": "👕 洗濯", "name": "洗濯機を回す", "type": "visible", "pt": 1}, {"id": 27, "category": "👕 洗濯", "name": "洗濯物を干す", "type": "visible", "pt": 3}, {"id": 28, "category": "👕 洗濯", "name": "乾燥機に移す", "type": "visible", "pt": 1}, {"id": 29, "category": "👕 洗濯", "name": "洗濯物を取り込む", "type": "visible", "pt": 2}, {"id": 30, "category": "👕 洗濯", "name": "洗濯物を畳む", "type": "visible", "pt": 3}, {"id": 31, "category": "👕 洗濯", "name": "衣類を収納する", "type": "visible", "pt": 2}, {"id": 32, "category": "👕 洗濯", "name": "アイロンをかける", "type": "visible", "pt": 3}, {"id": 33, "category": "👕 洗濯", "name": "クリーニングに出す", "type": "visible", "pt": 2}, {"id": 34, "category": "👕 洗濯", "name": "クリーニングを受け取る", "type": "visible", "pt": 2}, {"id": 35, "category": "👕 洗濯", "name": "洗剤・柔軟剤を補充する", "type": "invisible", "pt": 1}, {"id": 36, "category": "👕 洗濯", "name": "洗濯槽を掃除する", "type": "invisible", "pt": 3}, {"id": 37, "category": "👕 洗濯", "name": "季節物の衣類を入れ替える", "type": "invisible", "pt": 3}, {"id": 38, "category": "👕 洗濯", "name": "衣類を整理・処分する", "type": "invisible", "pt": 3}, {"id": 39, "category": "🧹 掃除", "name": "掃除機をかける", "type": "visible", "pt": 3}, {"id": 40, "category": "🧹 掃除", "name": "ロボット掃除機を動かす", "type": "visible", "pt": 1}, {"id": 41, "category": "🧹 掃除", "name": "ロボット掃除機を手入れする", "type": "invisible", "pt": 2}, {"id": 42, "category": "🧹 掃除", "name": "床を拭く", "type": "visible", "pt": 4}, {"id": 43, "category": "🧹 掃除", "name": "テーブルを拭く", "type": "visible", "pt": 1}, {"id": 44, "category": "🧹 掃除", "name": "家具・棚の埃を取る", "type": "visible", "pt": 2}, {"id": 45, "category": "🧹 掃除", "name": "ソファを掃除する", "type": "visible", "pt": 2}, {"id": 46, "category": "🧹 掃除", "name": "ベッド周辺を掃除する", "type": "visible", "pt": 2}, {"id": 47, "category": "🧹 掃除", "name": "窓を掃除する", "type": "visible", "pt": 4}, {"id": 48, "category": "🧹 掃除", "name": "網戸を掃除する", "type": "visible", "pt": 4}, {"id": 49, "category": "🧹 掃除", "name": "ベランダを掃除する", "type": "visible", "pt": 4}, {"id": 50, "category": "🧹 掃除", "name": "玄関を掃除する", "type": "visible", "pt": 2}, {"id": 51, "category": "🧹 掃除", "name": "靴を整理する", "type": "visible", "pt": 2}, {"id": 52, "category": "🧹 掃除", "name": "エアコンフィルターを掃除する", "type": "invisible", "pt": 3}, {"id": 53, "category": "🧹 掃除", "name": "空気清浄機を掃除する", "type": "invisible", "pt": 2}, {"id": 54, "category": "🧹 掃除", "name": "加湿器を掃除する", "type": "invisible", "pt": 2}, {"id": 55, "category": "🛁 水回り", "name": "浴槽を洗う", "type": "visible", "pt": 2}, {"id": 56, "category": "🛁 水回り", "name": "浴槽にお湯を張る", "type": "visible", "pt": 1}, {"id": 57, "category": "🛁 水回り", "name": "浴室排水口を掃除する", "type": "visible", "pt": 3}, {"id": 58, "category": "🛁 水回り", "name": "浴室全体を掃除する", "type": "visible", "pt": 5}, {"id": 59, "category": "🛁 水回り", "name": "浴室のカビを掃除する", "type": "visible", "pt": 5}, {"id": 60, "category": "🛁 水回り", "name": "浴室の鏡を掃除する", "type": "visible", "pt": 2}, {"id": 61, "category": "🛁 水回り", "name": "シャンプー等を補充する", "type": "invisible", "pt": 1}, {"id": 62, "category": "🛁 水回り", "name": "洗面台を掃除する", "type": "visible", "pt": 2}, {"id": 63, "category": "🛁 水回り", "name": "洗面所の排水口を掃除する", "type": "visible", "pt": 2}, {"id": 64, "category": "🛁 水回り", "name": "タオルを交換する", "type": "visible", "pt": 1}, {"id": 65, "category": "🚽 トイレ", "name": "トイレを掃除する", "type": "visible", "pt": 3}, {"id": 66, "category": "🚽 トイレ", "name": "トイレットペーパーを交換する", "type": "visible", "pt": 1}, {"id": 67, "category": "🚽 トイレ", "name": "トイレットペーパーの在庫を管理する", "type": "invisible", "pt": 1}, {"id": 68, "category": "🚽 トイレ", "name": "トイレ用品を補充する", "type": "invisible", "pt": 1}, {"id": 69, "category": "🗑️ ゴミ", "name": "家中のゴミを集める", "type": "visible", "pt": 2}, {"id": 70, "category": "🗑️ ゴミ", "name": "ゴミを分別する", "type": "visible", "pt": 2}, {"id": 71, "category": "🗑️ ゴミ", "name": "ゴミ袋を交換する", "type": "visible", "pt": 1}, {"id": 72, "category": "🗑️ ゴミ", "name": "ゴミを出す", "type": "visible", "pt": 2}, {"id": 73, "category": "🗑️ ゴミ", "name": "ゴミ収集日を把握する", "type": "invisible", "pt": 1}, {"id": 74, "category": "🗑️ ゴミ", "name": "粗大ゴミの処分方法を調べる", "type": "invisible", "pt": 2}, {"id": 75, "category": "🗑️ ゴミ", "name": "粗大ゴミを申し込む", "type": "invisible", "pt": 4}, {"id": 76, "category": "🗑️ ゴミ", "name": "段ボールを潰す", "type": "visible", "pt": 2}, {"id": 77, "category": "🗑️ ゴミ", "name": "ペットボトルを処理する", "type": "visible", "pt": 2}, {"id": 78, "category": "🗑️ ゴミ", "name": "缶・瓶を処理する", "type": "visible", "pt": 2}, {"id": 79, "category": "🛏️ 寝具", "name": "ベッドを整える", "type": "visible", "pt": 1}, {"id": 80, "category": "🛏️ 寝具", "name": "シーツを交換する", "type": "visible", "pt": 3}, {"id": 81, "category": "🛏️ 寝具", "name": "枕カバーを交換する", "type": "visible", "pt": 2}, {"id": 82, "category": "🛏️ 寝具", "name": "布団カバーを交換する", "type": "visible", "pt": 4}, {"id": 83, "category": "🛏️ 寝具", "name": "寝具を洗濯する", "type": "visible", "pt": 4}, {"id": 84, "category": "🛏️ 寝具", "name": "布団を干す", "type": "visible", "pt": 3}, {"id": 85, "category": "🛏️ 寝具", "name": "季節に合わせて寝具を交換する", "type": "invisible", "pt": 3}, {"id": 86, "category": "📦 日用品", "name": "トイレットペーパーの残量確認", "type": "invisible", "pt": 1}, {"id": 87, "category": "📦 日用品", "name": "ティッシュの残量確認", "type": "invisible", "pt": 1}, {"id": 88, "category": "📦 日用品", "name": "洗剤の残量確認", "type": "invisible", "pt": 1}, {"id": 89, "category": "📦 日用品", "name": "シャンプー等の残量確認", "type": "invisible", "pt": 1}, {"id": 90, "category": "📦 日用品", "name": "ゴミ袋の残量確認", "type": "invisible", "pt": 1}, {"id": 91, "category": "📦 日用品", "name": "歯磨き粉等の残量確認", "type": "invisible", "pt": 1}, {"id": 92, "category": "📦 日用品", "name": "日用品を買いに行く", "type": "visible", "pt": 3}, {"id": 93, "category": "📦 日用品", "name": "日用品をネット注文する", "type": "invisible", "pt": 2}, {"id": 94, "category": "📦 日用品", "name": "届いた日用品を収納する", "type": "visible", "pt": 1}, {"id": 95, "category": "📦 日用品", "name": "定期購入を管理する", "type": "invisible", "pt": 2}, {"id": 96, "category": "💰 家計", "name": "家賃・住宅費を管理する", "type": "invisible", "pt": 2}, {"id": 97, "category": "💰 家計", "name": "電気代を確認する", "type": "invisible", "pt": 2}, {"id": 98, "category": "💰 家計", "name": "ガス代を確認する", "type": "invisible", "pt": 2}, {"id": 99, "category": "💰 家計", "name": "水道代を確認する", "type": "invisible", "pt": 2}, {"id": 100, "category": "💰 家計", "name": "インターネット料金を確認する", "type": "invisible", "pt": 2}, {"id": 101, "category": "💰 家計", "name": "クレジットカード明細を確認する", "type": "invisible", "pt": 2}, {"id": 102, "category": "💰 家計", "name": "家計簿をつける", "type": "invisible", "pt": 3}, {"id": 103, "category": "💰 家計", "name": "共通支出を精算する", "type": "invisible", "pt": 3}, {"id": 104, "category": "💰 家計", "name": "サブスクを管理する", "type": "invisible", "pt": 2}, {"id": 105, "category": "💰 家計", "name": "保険を管理する", "type": "invisible", "pt": 3}, {"id": 106, "category": "💰 家計", "name": "契約更新を管理する", "type": "invisible", "pt": 3}, {"id": 107, "category": "💰 家計", "name": "税金・行政手続きをする", "type": "invisible", "pt": 4}, {"id": 108, "category": "📮 対応", "name": "宅配便を受け取る", "type": "visible", "pt": 1}, {"id": 109, "category": "📮 対応", "name": "再配達を手配する", "type": "invisible", "pt": 1}, {"id": 110, "category": "📮 対応", "name": "宅配ボックスから荷物を取る", "type": "visible", "pt": 1}, {"id": 111, "category": "📮 対応", "name": "段ボールを開封・処分する", "type": "visible", "pt": 2}, {"id": 112, "category": "📮 対応", "name": "郵便物を確認する", "type": "visible", "pt": 1}, {"id": 113, "category": "📮 対応", "name": "郵便物を整理・処分する", "type": "visible", "pt": 1}, {"id": 114, "category": "📮 対応", "name": "重要な郵便物に対応する", "type": "invisible", "pt": 3}, {"id": 115, "category": "📮 対応", "name": "管理会社等からの連絡に対応する", "type": "invisible", "pt": 3}, {"id": 116, "category": "🔧 管理", "name": "電球を交換する", "type": "visible", "pt": 1}, {"id": 117, "category": "🔧 管理", "name": "電池を交換する", "type": "visible", "pt": 1}, {"id": 118, "category": "🔧 管理", "name": "家電の不具合に対応する", "type": "invisible", "pt": 4}, {"id": 119, "category": "🔧 管理", "name": "修理業者を探す", "type": "invisible", "pt": 3}, {"id": 120, "category": "🔧 管理", "name": "修理を予約する", "type": "invisible", "pt": 3}, {"id": 121, "category": "🔧 管理", "name": "修理に立ち会う", "type": "visible", "pt": 5}, {"id": 122, "category": "🔧 管理", "name": "Wi-Fi等のトラブルに対応する", "type": "invisible", "pt": 3}, {"id": 123, "category": "🔧 管理", "name": "家具を組み立てる", "type": "visible", "pt": 4}, {"id": 124, "category": "🔧 管理", "name": "防災用品を管理する", "type": "invisible", "pt": 3}, {"id": 125, "category": "🔧 管理", "name": "消耗品を交換する", "type": "invisible", "pt": 2}, {"id": 126, "category": "🧺 整理", "name": "リビングを片付ける", "type": "visible", "pt": 2}, {"id": 127, "category": "🧺 整理", "name": "テーブル上を片付ける", "type": "visible", "pt": 1}, {"id": 128, "category": "🧺 整理", "name": "キッチンを片付ける", "type": "visible", "pt": 2}, {"id": 129, "category": "🧺 整理", "name": "洗面所を片付ける", "type": "visible", "pt": 1}, {"id": 130, "category": "🧺 整理", "name": "クローゼットを整理する", "type": "visible", "pt": 4}, {"id": 131, "category": "🧺 整理", "name": "不用品を選別する", "type": "invisible", "pt": 3}, {"id": 132, "category": "🧺 整理", "name": "不用品を捨てる", "type": "visible", "pt": 2}, {"id": 133, "category": "🧺 整理", "name": "フリマ等に出品する", "type": "invisible", "pt": 4}, {"id": 134, "category": "🧺 整理", "name": "収納方法を考える", "type": "invisible", "pt": 3}, {"id": 135, "category": "🧠 生活管理", "name": "2人の予定を調整する", "type": "invisible", "pt": 2}, {"id": 136, "category": "🧠 生活管理", "name": "外食する店を探す", "type": "invisible", "pt": 2}, {"id": 137, "category": "🧠 生活管理", "name": "店を予約する", "type": "invisible", "pt": 2}, {"id": 138, "category": "🧠 生活管理", "name": "旅行先を調べる", "type": "invisible", "pt": 4}, {"id": 139, "category": "🧠 生活管理", "name": "旅行を予約する", "type": "invisible", "pt": 3}, {"id": 140, "category": "🧠 生活管理", "name": "旅行のスケジュールを作る", "type": "invisible", "pt": 5}, {"id": 141, "category": "🧠 生活管理", "name": "プレゼントを考える", "type": "invisible", "pt": 3}, {"id": 142, "category": "🧠 生活管理", "name": "プレゼントを購入する", "type": "invisible", "pt": 2}, {"id": 143, "category": "🧠 生活管理", "name": "記念日の予定を考える", "type": "invisible", "pt": 3}, {"id": 144, "category": "🧠 生活管理", "name": "家族・親族との予定を調整する", "type": "invisible", "pt": 3}];
+let taskOverrides=JSON.parse(localStorage.getItem('kb_taskOverrides')||'{}');
+const tasks=defaultTasks.map(t=>({...t,pt:taskOverrides[t.id]??t.pt}));
+const categories=[...new Set(tasks.map(t=>t.category))];
+let records=JSON.parse(localStorage.getItem('kb_records')||'[]');
+let audits=JSON.parse(localStorage.getItem('kb_audits')||'[]');
+let names=JSON.parse(localStorage.getItem('kb_names')||'["あなた","パートナー"]');
+let enabled=JSON.parse(localStorage.getItem('kb_enabled')||'null')||Object.fromEntries(categories.map(c=>[c,true]));
+let quickIds=JSON.parse(localStorage.getItem('kb_quickIds')||'null')||[9,14,27,49,65,120];
+let activeCat='すべて', selectedTask=null, actualPerson=0, plannedPerson=0, editingId=null, analysisPeriod='week';
+
+function persist(){
+localStorage.setItem('kb_records',JSON.stringify(records));
+localStorage.setItem('kb_audits',JSON.stringify(audits));
+localStorage.setItem('kb_names',JSON.stringify(names));
+localStorage.setItem('kb_enabled',JSON.stringify(enabled));
+localStorage.setItem('kb_quickIds',JSON.stringify(quickIds));
+localStorage.setItem('kb_taskOverrides',JSON.stringify(taskOverrides));
+if(householdId && currentUser) pushHouseholdState();
+}
+function pct(a,b){let s=a+b;return s?Math.round(a/s*100):50}
+function startFor(period){const d=new Date(); if(period==='day'){d.setHours(0,0,0,0);return d} if(period==='week'){let day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);d.setHours(0,0,0,0);return d} d.setDate(1);d.setHours(0,0,0,0);return d}
+function filteredRecords(period){const st=startFor(period).getTime();return records.filter(r=>new Date(r.ts).getTime()>=st)}
+function sums(type=null,period='week',cat=null){let a=0,b=0;filteredRecords(period).forEach(r=>{const t=tasks.find(x=>x.id===r.taskId);if(!t)return;if(type&&t.type!==type)return;if(cat&&t.category!==cat)return;r.actual===0?a+=r.pt:b+=r.pt});return[a,b]}
+function splitText(x){let p=pct(x[0],x[1]);return `${p} : ${100-p}`}
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(b.dataset.view).classList.add('active');renderAll()})
+document.querySelectorAll('#periodFilters .chip').forEach(b=>b.onclick=()=>{analysisPeriod=b.dataset.period;document.querySelectorAll('#periodFilters .chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderAnalysis()})
+
+function openRecord(id){selectedTask=tasks.find(t=>t.id===id);actualPerson=0;plannedPerson=0;modalTaskName.textContent=selectedTask.name;recordPt.value=selectedTask.pt;updatePersonButtons();recordModal.classList.add('show')}
+function selectActual(i){actualPerson=i;updatePersonButtons()} function selectPlanned(i){plannedPerson=i;updatePersonButtons()}
+function updatePersonButtons(){actual0.textContent=names[0];actual1.textContent=names[1];planned0.textContent=names[0];planned1.textContent=names[1];actual0.classList.toggle('selected',actualPerson===0);actual1.classList.toggle('selected',actualPerson===1);planned0.classList.toggle('selected',plannedPerson===0);planned1.classList.toggle('selected',plannedPerson===1)}
+function saveRecord(){let pt=Math.max(1,parseInt(recordPt.value)||selectedTask.pt);let rec={id:Date.now(),taskId:selectedTask.id,actual:actualPerson,planned:plannedPerson,pt,ts:new Date().toISOString()};records.unshift(rec);audits.unshift({ts:new Date().toISOString(),action:'追加',recordId:rec.id,detail:`${selectedTask.name} / ${names[actualPerson]} / ${pt}pt`});persist();closeModal('recordModal');renderAll()}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+
+function editRecord(id){editingId=id;let r=records.find(x=>x.id===id),t=tasks.find(x=>x.id===r.taskId);editTaskName.textContent=t.name;editActual.innerHTML=names.map((n,i)=>`<option value="${i}" ${r.actual===i?'selected':''}>${n}</option>`).join('');editPlanned.innerHTML=names.map((n,i)=>`<option value="${i}" ${r.planned===i?'selected':''}>${n}</option>`).join('');editPt.value=r.pt;editModal.classList.add('show')}
+function saveEdit(){let r=records.find(x=>x.id===editingId),t=tasks.find(x=>x.id===r.taskId);let before=`実際:${names[r.actual]} 予定:${names[r.planned]} ${r.pt}pt`;r.actual=+editActual.value;r.planned=+editPlanned.value;r.pt=Math.max(1,+editPt.value||1);let after=`実際:${names[r.actual]} 予定:${names[r.planned]} ${r.pt}pt`;audits.unshift({ts:new Date().toISOString(),action:'編集',recordId:r.id,detail:`${t.name} / ${before} → ${after}`});persist();closeModal('editModal');renderAll()}
+function deleteRecord(id){if(!confirm('この記録を削除しますか？'))return;let r=records.find(x=>x.id===id),t=tasks.find(x=>x.id===r.taskId);audits.unshift({ts:new Date().toISOString(),action:'削除',recordId:id,detail:`${t.name} / ${names[r.actual]} / ${r.pt}pt`});records=records.filter(x=>x.id!==id);persist();renderAll()}
+
+function renderHome(){let all=sums(null,'week'),p=pct(all[0],all[1]);mePct.textContent=p+'%';partnerPct.textContent=(100-p)+'%';meBar.style.width=p+'%';partnerBar.style.width=(100-p)+'%';meLabel.textContent=names[0];partnerLabel.textContent=names[1];balanceStatus.textContent=(p>=40&&p<=60)?'バランス良好':(p>60?`${names[0]}に偏っています`:`${names[1]}に偏っています`);let v=sums('visible','week'),iv=sums('invisible','week');visibleSplit.textContent=splitText(v);invisibleSplit.textContent=splitText(iv);let ip=pct(iv[0],iv[1]);insight.textContent=records.length<3?'記録が増えると偏りを表示します。':(ip>65?`見えない家事が${names[0]}に偏っています。`:ip<35?`見えない家事が${names[1]}に偏っています。`:'見えない家事は比較的バランスが取れています。');quickTasks.innerHTML=quickIds.map(id=>tasks.find(t=>t.id===id)).filter(Boolean).map(t=>`<button onclick="openRecord(${t.id})">${t.category.split(' ')[0]}<br>${t.name}</button>`).join('')}
+function renderRecord(){categoryFilters.innerHTML=['すべて',...categories.filter(c=>enabled[c])].map(c=>`<button class="chip ${activeCat===c?'active':''}" onclick="activeCat='${c}';renderRecord()">${c}</button>`).join('');let q=(search.value||'').toLowerCase();let list=tasks.filter(t=>enabled[t.category]&&(activeCat==='すべて'||t.category===activeCat)&&t.name.toLowerCase().includes(q));taskList.innerHTML=list.map(t=>`<div class="task"><div><strong>${t.name}</strong><br><small>${t.category}・${t.type==='visible'?'見える':'見えない'}・${t.pt}pt</small></div><button class="mini" onclick="openRecord(${t.id})">記録</button></div>`).join('')||'<div class="empty">該当なし</div>'}
+function renderHistory(){historyList.innerHTML=records.map(r=>{let t=tasks.find(x=>x.id===r.taskId),d=new Date(r.ts);return `<div class="history-item"><strong>${t.name}　${r.pt}pt</strong><div class="meta">実際：${names[r.actual]} / 予定：${names[r.planned]} / ${d.toLocaleString('ja-JP')}</div><div class="actions"><button class="mini ghost" onclick="editRecord(${r.id})">編集</button><button class="mini danger" onclick="deleteRecord(${r.id})">削除</button></div></div>`}).join('')||'<div class="empty">まだ記録がありません</div>';auditList.innerHTML=audits.slice(0,50).map(a=>`<div class="history-item"><strong>${a.action}</strong><div class="meta">${new Date(a.ts).toLocaleString('ja-JP')}<br>${a.detail}</div></div>`).join('')||'<div class="empty">変更履歴はありません</div>'}
+function renderAnalysis(){let all=sums(null,analysisPeriod),v=sums('visible',analysisPeriod),iv=sums('invisible',analysisPeriod);analysisTotal.textContent=splitText(all);analysisVisible.textContent=splitText(v);analysisInvisible.textContent=splitText(iv);categoryAnalysis.innerHTML=categories.filter(c=>enabled[c]).map(c=>`<div class="metric"><span>${c}</span><strong>${splitText(sums(null,analysisPeriod,c))}</strong></div>`).join('');let fr=filteredRecords(analysisPeriod);let matched=fr.filter(r=>r.actual===r.planned).length, switched=fr.length-matched;plannedAnalysis.innerHTML=`<div class="metric"><span>予定どおり</span><strong>${matched}件</strong></div><div class="metric"><span>担当交代</span><strong>${switched}件</strong></div>`}
+function renderSettings(){meName.value=names[0];partnerName.value=names[1];categorySettings.innerHTML=categories.map(c=>`<div class="settings-item"><span>${c}</span><div class="switch ${enabled[c]?'on':''}" onclick="enabled['${c}']=!enabled['${c}'];persist();renderAll()"><div class="knob"></div></div></div>`).join('');pointSettings.innerHTML=tasks.filter(t=>enabled[t.category]).map(t=>`<div class="settings-item"><div><strong style="font-size:13px">${t.name}</strong><div class="meta">${t.category}</div></div><input class="ptinput" type="number" min="1" max="20" value="${t.pt}" onchange="changePt(${t.id},this.value)"></div>`).join('')}
+function changePt(id,val){let n=Math.max(1,parseInt(val)||1);taskOverrides[id]=n;tasks.find(t=>t.id===id).pt=n;persist();renderRecord();renderHome()}
+function saveNames(){names=[meName.value||'あなた',partnerName.value||'パートナー'];persist();renderAll();alert('保存しました')}
+function resetData(){if(confirm('家事記録と変更履歴をすべて削除しますか？')){records=[];audits=[];persist();renderAll()}}
+function openQuickEditor(){quickEditor.innerHTML=tasks.filter(t=>enabled[t.category]).map(t=>`<div class="task"><div><strong>${t.name}</strong><div class="meta">${t.category}</div></div><button class="mini ${quickIds.includes(t.id)?'primary':'ghost'}" onclick="toggleQuick(${t.id},this)">${quickIds.includes(t.id)?'選択中':'追加'}</button></div>`).join('');quickModal.classList.add('show')}
+function toggleQuick(id,btn){if(quickIds.includes(id))quickIds=quickIds.filter(x=>x!==id);else{if(quickIds.length>=6){alert('最大6件です');return}quickIds.push(id)}persist();openQuickEditor()}
+async function pushHouseholdState(){
+  if(!householdId || !currentUser) return;
+  try{
+    await db.collection('households').doc(householdId).set({
+      names, records, audits, enabled, quickIds, taskOverrides,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy: currentUser.uid
+    }, {merge:true});
+  }catch(e){ console.error(e); setSyncStatus('同期エラー: '+e.message, true); }
+}
+function applyRemote(d){
+  if(!d) return;
+  if(Array.isArray(d.names)) names=d.names;
+  if(Array.isArray(d.records)) records=d.records;
+  if(Array.isArray(d.audits)) audits=d.audits;
+  if(d.enabled) enabled=d.enabled;
+  if(Array.isArray(d.quickIds)) quickIds=d.quickIds;
+  if(d.taskOverrides){
+    taskOverrides=d.taskOverrides;
+    tasks.forEach(t=>t.pt=taskOverrides[t.id]??defaultTasks.find(x=>x.id===t.id).pt);
+  }
+  localStorage.setItem('kb_records',JSON.stringify(records));
+  localStorage.setItem('kb_audits',JSON.stringify(audits));
+  localStorage.setItem('kb_names',JSON.stringify(names));
+  localStorage.setItem('kb_enabled',JSON.stringify(enabled));
+  localStorage.setItem('kb_quickIds',JSON.stringify(quickIds));
+  localStorage.setItem('kb_taskOverrides',JSON.stringify(taskOverrides));
+  renderAll();
+}
+function listenHousehold(){
+  if(unsubscribeHousehold) unsubscribeHousehold();
+  if(!householdId) return;
+  unsubscribeHousehold=db.collection('households').doc(householdId).onSnapshot(s=>{
+    if(s.exists) applyRemote(s.data());
+    setSyncStatus('リアルタイム同期中');
+    renderShareUI();
+  },e=>setSyncStatus('同期エラー: '+e.message,true));
+}
+async function uniqueCode(){
+  for(let i=0;i<10;i++){
+    const code=String(Math.floor(100000+Math.random()*900000));
+    const q=await db.collection('households').where('inviteCode','==',code).limit(1).get();
+    if(q.empty) return code;
+  }
+  throw new Error('招待コードを作成できませんでした');
+}
+async function createHousehold(){
+  try{
+    if(!currentUser) throw new Error('ログイン準備中です');
+    const code=await uniqueCode();
+    const ref=db.collection('households').doc();
+    householdId=ref.id; localStorage.setItem('kb_householdId',householdId);
+    await ref.set({
+      inviteCode:code, ownerUid:currentUser.uid, memberUids:[currentUser.uid],
+      names,records,audits,enabled,quickIds,taskOverrides,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    listenHousehold(); renderShareUI();
+  }catch(e){alert('家庭を作成できません: '+e.message)}
+}
+async function joinHousehold(){
+  const code=(document.getElementById('joinCode').value||'').trim();
+  if(!/^\d{6}$/.test(code)){alert('6桁の招待コードを入力してください');return}
+  try{
+    if(!currentUser) throw new Error('ログイン準備中です');
+    const q=await db.collection('households').where('inviteCode','==',code).limit(1).get();
+    if(q.empty){alert('招待コードが見つかりません');return}
+    const doc=q.docs[0]; householdId=doc.id; localStorage.setItem('kb_householdId',householdId);
+    await doc.ref.update({memberUids:firebase.firestore.FieldValue.arrayUnion(currentUser.uid)});
+    applyRemote(doc.data()); listenHousehold(); renderShareUI();
+  }catch(e){alert('参加できません: '+e.message)}
+}
+function leaveHousehold(){
+  if(!confirm('この端末の共有を解除しますか？ 家庭データ自体は削除されません。')) return;
+  if(unsubscribeHousehold) unsubscribeHousehold();
+  householdId=''; localStorage.removeItem('kb_householdId'); renderShareUI(); setSyncStatus('この端末はまだ家庭に参加していません');
+}
+function renderShareUI(){
+  const a=document.getElementById('notJoinedControls'), b=document.getElementById('joinedControls'), c=document.getElementById('liveInviteCode');
+  if(!a||!b) return;
+  a.style.display=householdId?'none':'block'; b.style.display=householdId?'block':'none';
+  if(householdId){
+    db.collection('households').doc(householdId).get().then(s=>{if(s.exists&&c)c.textContent=s.data().inviteCode||'------'});
+  }
+}
+function setSyncStatus(msg,error=false){
+  const el=document.getElementById('syncStatus'); if(!el)return; el.textContent=msg; el.style.background=error?'#fff0f0':'#e8f7ee';
+}
+auth.onAuthStateChanged(async u=>{
+  try{
+    if(!u){ await auth.signInAnonymously(); return; }
+    currentUser=u;
+    setSyncStatus(householdId?'リアルタイム同期中':'Firebase接続済み');
+    renderShareUI();
+    if(householdId) listenHousehold();
+  }catch(e){setSyncStatus('Firebase Authenticationの「匿名」を有効にしてください: '+e.message,true)}
+});
+
+function renderAll(){renderHome();renderRecord();renderHistory();renderAnalysis();renderSettings();renderShareUI()}
+search.addEventListener('input',renderRecord); renderAll();
+</script>
+</body></html>
